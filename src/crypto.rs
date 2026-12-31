@@ -1,4 +1,4 @@
-use crate::crypto_error::CryptoError;
+use crate::crypto_error::{self, CryptoError};
 use argon2::{Algorithm, Argon2, Params, Version};
 use chacha20poly1305::{KeyInit, XChaCha20Poly1305, aead::Aead};
 use core::result;
@@ -13,8 +13,6 @@ pub(crate) const EPHEMERAL_PUBLIC_KEY_LEN: usize = 32;
 
 /// Poly1305 authentication tag.
 pub(crate) const TAG_LEN: usize = 16;
-
-pub type Result<T> = result::Result<T, CryptoError>;
 
 fn salt_from_nickname(nickname: &str) -> [u8; 16] {
     let norm = nickname.nfkc().collect::<String>();
@@ -60,7 +58,7 @@ fn message_keys(
     shared: &[u8; 32],
     epk: &PublicKey,
     recipient: &PublicKey,
-) -> Result<(Zeroizing<[u8; 32]>, [u8; 24])> {
+) -> crypto_error::Result<(Zeroizing<[u8; 32]>, [u8; 24])> {
     let hk = Hkdf::<Sha256>::new(None, shared);
 
     let mut okm = Zeroizing::new([0u8; 56]); // 32-byte key ‖ 24-byte nonce
@@ -83,7 +81,7 @@ fn message_keys(
     Ok((key, nonce))
 }
 
-pub(crate) fn seal(recipient: &PublicKey, data: &[u8]) -> Result<Vec<u8>> {
+pub(crate) fn seal(recipient: &PublicKey, data: &[u8]) -> crypto_error::Result<Vec<u8>> {
     let ephemeral = EphemeralSecret::random();
     let ephemeral_public_key = PublicKey::from(&ephemeral);
 
@@ -105,7 +103,7 @@ pub(crate) fn seal(recipient: &PublicKey, data: &[u8]) -> Result<Vec<u8>> {
 }
 
 /// Decrypt a message produced by [`seal`].
-pub(crate) fn open(secret: &StaticSecret, encryption: &[u8]) -> Result<Vec<u8>> {
+pub(crate) fn open(secret: &StaticSecret, encryption: &[u8]) -> crypto_error::Result<Vec<u8>> {
     if encryption.len() < EPHEMERAL_PUBLIC_KEY_LEN + TAG_LEN {
         return Err(CryptoError::Malformed);
     }
@@ -131,7 +129,11 @@ pub(crate) fn open(secret: &StaticSecret, encryption: &[u8]) -> Result<Vec<u8>> 
         .map_err(|_| CryptoError::Aead)
 }
 
-pub(crate) fn encrypt(nickname: &str, password: &str, data: &[u8]) -> Result<(Vec<u8>, PublicKey)> {
+pub(crate) fn encrypt(
+    nickname: &str,
+    password: &str,
+    data: &[u8],
+) -> crypto_error::Result<(Vec<u8>, PublicKey)> {
     let seed = seed(nickname, password)?;
 
     let secret = identity_key(&seed)?;
@@ -143,7 +145,11 @@ pub(crate) fn encrypt(nickname: &str, password: &str, data: &[u8]) -> Result<(Ve
     Ok((encrypted_data, public_key))
 }
 
-pub(crate) fn decrypt(nickname: &str, password: &str, sealed: &[u8]) -> Result<Vec<u8>> {
+pub(crate) fn decrypt(
+    nickname: &str,
+    password: &str,
+    sealed: &[u8],
+) -> crypto_error::Result<Vec<u8>> {
     let seed = seed(nickname, password)?;
     let secret = identity_key(&seed)?;
     open(&secret, sealed)

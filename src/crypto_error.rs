@@ -1,4 +1,5 @@
 use hkdf::InvalidLength;
+use std::result;
 use thiserror::Error;
 
 /// Anything that can go wrong while deriving keys.
@@ -25,6 +26,8 @@ pub(crate) enum CryptoError {
     #[error("peer public key is not contributory")]
     WeakPublicKey,
 }
+
+pub type Result<T> = result::Result<T, CryptoError>;
 
 #[cfg(test)]
 #[path = "crypto_error_tests.rs"]
