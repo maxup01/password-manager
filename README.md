@@ -19,10 +19,21 @@ password is ever written to disk, so the only way to read an entry is to type
 the same nickname and master password again. Entry names are stored in
 plaintext, since the list has to render without unlocking anything.
 
+## Install
+
+```
+python3 install.py
+```
+
+Builds in release mode, copies the binary to `~/.local/bin`, and adds that
+directory to `PATH` in your shell rc if it is not there already. Re-run it after
+changing the source. To run from the source tree without installing, use
+`cargo run`.
+
 ## Usage
 
 ```
-cargo run
+password-manager
 ```
 
 Keys:
